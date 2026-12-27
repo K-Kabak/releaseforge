@@ -898,6 +898,9 @@ function Dashboard({
           {screen === "integration" && (
             <section className="panel stack">
               <h2>Server-side TypeScript</h2>
+              <a href="/reference" rel="noopener" target="_blank">
+                Browse OpenAPI reference ↗
+              </a>
               <p>
                 Add @releaseforge/sdk as a workspace dependency. Store an
                 environment key in SDK_KEY on your server.
