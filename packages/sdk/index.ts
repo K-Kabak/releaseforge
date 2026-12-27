@@ -4,6 +4,7 @@ export type Context = {
 };
 export interface Decision {
   value: boolean;
+  variant?: string | null;
   reason: string;
   version: number | null;
   matchedRuleId: string | null;
@@ -71,6 +72,7 @@ export class ReleaseForge {
             const item = body?.[key];
             if (
               typeof item?.value === "boolean" &&
+              (item.variant == null || typeof item.variant === "string") &&
               Number.isInteger(item.version) &&
               typeof item.reason === "string" &&
               (item.matchedRuleId === null ||
@@ -104,6 +106,10 @@ export class ReleaseForge {
     fallback: boolean,
   ): Promise<Decision> {
     return (await this.batch({ [key]: fallback }, context))[key];
+  }
+  async variant(key: string, context: Context, fallback: string) {
+    const item = await this.evaluate(key, context, false);
+    return item.value && item.variant ? item.variant : fallback;
   }
   async boolean(key: string, context: Context, fallback: boolean) {
     return (await this.evaluate(key, context, fallback)).value;

@@ -35,6 +35,22 @@ export const segmentSchema = z.object({
 export const configSchema = z
   .object({
     enabled: z.boolean(),
+    variants: z
+      .array(
+        z.object({
+          name: z.string().regex(/^[a-z][a-z0-9._-]{0,40}$/),
+          weight: z.number().int().min(1).max(10000),
+        }),
+      )
+      .min(2)
+      .max(10)
+      .refine(
+        (items) =>
+          new Set(items.map((item) => item.name)).size === items.length &&
+          items.reduce((total, item) => total + item.weight, 0) === 10000,
+        "Use distinct names and weights totaling 100%",
+      )
+      .optional(),
     rollout: z.number().int().min(0).max(10000),
     defaultValue: z.boolean(),
     rules: z
@@ -121,7 +137,21 @@ export function evaluate(
     value: boolean,
     reason: string,
     matchedRuleId: string | null = null,
-  ) => ({ value, reason, matchedRuleId, version });
+  ) => {
+    let variant: string | null = null;
+    if (value && config.variants) {
+      const position = bucket(environment, flag + ":variant", ctx.userId);
+      let cutoff = 0;
+      for (const item of config.variants) {
+        cutoff += item.weight;
+        if (position < cutoff) {
+          variant = item.name;
+          break;
+        }
+      }
+    }
+    return { value, reason, matchedRuleId, version, variant };
+  };
   if (killed) return result(false, "KILL_SWITCH");
   if (archived) return result(false, "ARCHIVED");
   if (!config.enabled) return result(false, "DISABLED");

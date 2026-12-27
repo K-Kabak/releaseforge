@@ -298,7 +298,11 @@ WHERE c.env_id=$1 AND f.key=ANY($2::text[]) ORDER BY f.id`,
     if (track)
       await db.query(
         "INSERT INTO metrics AS m(env_id,flag_id,result) VALUES($1,$2,$3) ON CONFLICT(env_id,flag_id,hour,result) DO UPDATE SET hits=m.hits+1",
-        [id, row.id, String(result.value)],
+        [
+          id,
+          row.id,
+          result.variant ? "variant:" + result.variant : String(result.value),
+        ],
       );
   }
   return Object.fromEntries(
@@ -306,6 +310,7 @@ WHERE c.env_id=$1 AND f.key=ANY($2::text[]) ORDER BY f.id`,
       k,
       results.get(k) ?? {
         reason: "NOT_FOUND",
+        variant: null,
         value: null,
         version: null,
         matchedRuleId: null,
