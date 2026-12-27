@@ -2,5 +2,25 @@
   "name": "@releaseforge/sdk",
   "version": "0.1.0",
   "type": "module",
-  "exports": "./index.ts"
+  "exports": "./index.ts",
+  "description": "Server-side feature flag client for ReleaseForge",
+  "license": "MIT",
+  "files": [
+    "dist",
+    "index.ts"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "prepack": "pnpm build"
+  },
+  "publishConfig": {
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "import": "./dist/index.js"
+      }
+    },
+    "types": "./dist/index.d.ts",
+    "main": "./dist/index.js"
+  }
 }

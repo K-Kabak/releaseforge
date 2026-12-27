@@ -327,13 +327,23 @@ WHERE k.digest=$1 AND k.revoked_at IS NULL AND EXISTS (SELECT 1 FROM members m J
     )
   ).rows[0];
   if (!key) fail(401, "Invalid key");
-  const ctx = contextSchema.parse(
+  const parsed = contextSchema.safeParse(
     z.object({ context: z.unknown() }).parse(data).context,
   );
   const keys = batch
     ? z.object({ keys: z.array(keySchema).min(1).max(50) }).parse(data).keys
     : [z.object({ key: keySchema }).parse(data).key];
-  const results = await decide(db, key.env_id, keys, ctx, true);
+  if (!parsed.success) {
+    await db.query(
+      `INSERT INTO metrics AS m(env_id,flag_id,result)
+    SELECT c.env_id,c.flag_id,'error' FROM configs c JOIN flags f ON c.flag_id=f.id
+    WHERE c.env_id=$1 AND f.key=ANY($2::text[]) ORDER BY f.id
+    ON CONFLICT(env_id,flag_id,hour,result) DO UPDATE SET hits=m.hits+1`,
+      [key.env_id, keys],
+    );
+    return { invalidContext: true, value: null, reason: "INVALID_CONTEXT" };
+  }
+  const results = await decide(db, key.env_id, keys, parsed.data, true);
   await db.query(
     "UPDATE keys SET last_used=now() WHERE id=$1 AND (last_used IS NULL OR last_used<now()-interval '1 minute')",
     [key.id],

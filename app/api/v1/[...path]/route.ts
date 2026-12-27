@@ -1,3 +1,4 @@
+import { rotatePassword } from "../../../../lib/auth";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import {
@@ -124,6 +125,11 @@ async function handle(
         };
       }
       if (!post) fail(404, "Unknown endpoint");
+      if (route === "password" && !user.demo) {
+        await rotatePassword(db, user.id, data);
+        session = "";
+        return { ok: true };
+      }
       if (route === "logout") {
         await db.query("DELETE FROM sessions WHERE digest=$1", [
           digest(secret),
@@ -135,6 +141,14 @@ async function handle(
         return { id: await createOrg(db, user.id, name.parse(data.name)) };
       if (path[0] === "organizations" && path.length === 3) {
         const org = uuid.parse(path[1]);
+        if (path[2] === "rename" && !user.demo) {
+          await access(db, user.id, org, "ADMIN");
+          await db.query("UPDATE orgs SET name=$1 WHERE id=$2", [
+            name.parse(data.name),
+            org,
+          ]);
+          return { ok: true };
+        }
         if (path[2] === "members" && !user.demo) {
           await changeMember(db, user.id, org, data);
           return { ok: true };
@@ -168,6 +182,18 @@ async function handle(
       }
       fail(404, "Unknown endpoint");
     });
+    if (
+      evaluation &&
+      result &&
+      typeof result === "object" &&
+      "invalidContext" in result &&
+      result.invalidContext === true
+    ) {
+      return NextResponse.json(
+        { error: "Invalid evaluation context" },
+        { headers, status: 400 },
+      );
+    }
     const response = NextResponse.json(result, { headers });
     if (session !== undefined)
       response.cookies.set(cookie, session, {
@@ -201,6 +227,30 @@ async function handle(
       console.error(
         JSON.stringify({
           event: "request_failed",
+          code:
+            e instanceof Error &&
+            "code" in e &&
+            typeof e.code === "string" &&
+            /^[A-Z0-9_]{3,48}$/.test(e.code)
+              ? e.code
+              : "UNCLASSIFIED",
+          category:
+            e instanceof Error
+              ? [
+                  "Tenant or user not found",
+                  "Connection terminated",
+                  "password authentication failed",
+                  "timeout",
+                  "certificate",
+                  "ENOTFOUND",
+                  "permission denied",
+                  "ECONNREFUSED",
+                  "does not exist",
+                  "unsupported startup parameter",
+                ].find((s) =>
+                  e.message.toLowerCase().includes(s.toLowerCase()),
+                ) || "other"
+              : "other",
           error: e instanceof Error ? e.name : "unknown",
         }),
       );

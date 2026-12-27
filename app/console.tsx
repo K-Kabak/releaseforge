@@ -340,6 +340,10 @@ function Dashboard({
         form.remove();
         return true;
       }
+      if (action === "password") {
+        navigate("/login");
+        return true;
+      }
       if (result.secret) setSecret(result.secret);
       if (action === "organizations") {
         navigate("/projects?org=" + result.id);
@@ -476,6 +480,44 @@ function Dashboard({
             <p>
               {w.role} · {w.orgs.find((o) => o.id === w.orgId)?.name}
             </p>
+            {!w.user.demo && (
+              <form
+                className="stack"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  void save(
+                    "password",
+                    Object.fromEntries(new FormData(event.currentTarget)),
+                  );
+                }}
+              >
+                <label>
+                  Current password
+                  <input
+                    name="current"
+                    type="password"
+                    autoComplete="current-password"
+                    minLength={12}
+                    maxLength={128}
+                    required
+                  />
+                </label>
+                <label>
+                  New password
+                  <input
+                    name="next"
+                    type="password"
+                    autoComplete="new-password"
+                    minLength={12}
+                    maxLength={128}
+                    required
+                  />
+                </label>
+                <button disabled={busy}>
+                  Change password and sign out everywhere
+                </button>
+              </form>
+            )}
           </section>
           {!w.user.demo && (
             <form
@@ -499,6 +541,27 @@ function Dashboard({
       {screen === "team" && (
         <div className="split">
           <section className="panel">
+            {admin && !w.user.demo && (
+              <form
+                className="stack"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  void save(orgPath + "rename", {
+                    name: field(event.currentTarget, "name"),
+                  });
+                }}
+              >
+                <label>
+                  Organization name
+                  <input
+                    required
+                    name="name"
+                    defaultValue={w.orgs.find((o) => o.id === w.orgId)?.name}
+                  />
+                </label>
+                <button>Rename organization</button>
+              </form>
+            )}
             {w.members.map((m) => (
               <div key={m.email} className="line row">
                 {w.user.demo ? "Demo visitor" : m.email}
@@ -835,6 +898,9 @@ function Dashboard({
           {screen === "integration" && (
             <section className="panel stack">
               <h2>Server-side TypeScript</h2>
+              <a href="/reference" rel="noopener" target="_blank">
+                Browse OpenAPI reference ↗
+              </a>
               <p>
                 Add @releaseforge/sdk as a workspace dependency. Store an
                 environment key in SDK_KEY on your server.

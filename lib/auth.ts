@@ -65,7 +65,7 @@ export async function authenticate(db: DB, register: boolean, input: unknown) {
   } else {
     const account = (
       await db.query(
-        "SELECT id,password_hash FROM users WHERE email=$1 AND expires_at IS NULL",
+        "SELECT id,password_hash FROM users WHERE email=$1 AND expires_at IS NULL FOR SHARE",
         [data.email],
       )
     ).rows[0];
@@ -128,4 +128,26 @@ export async function changeMember(
       "INSERT INTO members VALUES ($1,$2,$3) ON CONFLICT(org_id,user_id) DO UPDATE SET role=excluded.role",
       [org, uuid.parse(target.id), data.role],
     );
+}
+export async function rotatePassword(db: DB, id: string, input: unknown) {
+  const password = z.string().min(12).max(128);
+  const data = z.object({ current: password, next: password }).parse(input);
+  const account = await one(
+    db,
+    "SELECT password_hash FROM users WHERE id=$1 AND expires_at IS NULL FOR UPDATE",
+    [id],
+  );
+  if (!(await verify(account.password_hash, data.current)))
+    fail(403, "Check your current password");
+  if (data.current === data.next) fail(400, "Use a different password");
+  const passwordHash = await hash(data.next, {
+    memoryCost: 19456,
+    timeCost: 2,
+    parallelism: 1,
+  });
+  await db.query("UPDATE users SET password_hash=$1 WHERE id=$2", [
+    passwordHash,
+    id,
+  ]);
+  await db.query("DELETE FROM sessions WHERE user_id=$1", [id]);
 }

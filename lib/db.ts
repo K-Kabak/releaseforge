@@ -1,8 +1,17 @@
 import pg from "pg";
 import { createHash, randomBytes } from "node:crypto";
 import { z } from "zod";
+function connection() {
+  const uri = process.env.DATABASE_URL;
+  const ca = process.env.DATABASE_CA;
+  if (!ca || !uri) return { connectionString: uri };
+  const url = new URL(uri);
+  // pg parses sslmode after the supplied options and would discard the CA.
+  url.searchParams.delete("sslmode");
+  return { connectionString: url.href, ssl: { ca, rejectUnauthorized: true } };
+}
 export const pool = new pg.Pool({
-  connectionString: process.env.DATABASE_URL,
+  ...connection(),
   max: 4,
   connectionTimeoutMillis: 5000,
 });
