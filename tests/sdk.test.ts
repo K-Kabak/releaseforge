@@ -47,3 +47,32 @@ it("uses a bounded timeout and avoids retry on rejected credentials", async () =
   });
   expect((await slow.evaluate("a", context, false)).reason).toBe("TIMEOUT");
 });
+it("surfaces typed variants and falls back when a flag is disabled", async () => {
+  const transport = vi
+    .fn()
+    .mockResolvedValueOnce(
+      Response.json({
+        a: {
+          version: 2,
+          value: true,
+          matchedRuleId: null,
+          reason: "ROLLOUT",
+          variant: "blue",
+        },
+      }),
+    )
+    .mockResolvedValueOnce(
+      Response.json({
+        a: {
+          version: 3,
+          value: false,
+          matchedRuleId: null,
+          reason: "DISABLED",
+          variant: null,
+        },
+      }),
+    );
+  const client = new ReleaseForge({ ...options, transport });
+  expect(await client.variant("a", context, "base")).toBe("blue");
+  expect(await client.variant("a", context, "base")).toBe("base");
+});

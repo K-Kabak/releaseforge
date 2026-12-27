@@ -107,6 +107,27 @@
             "items": {
               "$ref": "#/components/schemas/Rule"
             }
+          },
+          "variants": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 10,
+            "description": "Optional ordered weighted variants for users who receive true. Unique names, integer weights totaling 10000.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9._-]{0,40}$"
+                },
+                "weight": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 10000
+                }
+              },
+              "required": ["name", "weight"]
+            }
           }
         },
         "required": ["enabled", "rollout", "defaultValue", "rules"]
@@ -124,6 +145,9 @@
             "type": ["integer", "null"]
           },
           "matchedRuleId": {
+            "type": ["string", "null"]
+          },
+          "variant": {
             "type": ["string", "null"]
           }
         },

@@ -87,3 +87,44 @@ it("prioritizes shutdown and exclusion", () => {
     false,
   );
 });
+it("assigns weighted variants independently from delivery and keeps existing users stable", () => {
+  const variants = [
+    { name: "control", weight: 7500 },
+    { name: "candidate", weight: 2500 },
+  ];
+  const config = configSchema.parse({ ...base, rollout: 10000, variants });
+  const seen = new Set<string | null>();
+  for (let i = 0; i < 350; i++) {
+    const user = { ...ctx, userId: String(i) };
+    const full = evaluate("dev", "checkout", 3, config, {}, user);
+    const half = evaluate(
+      "dev",
+      "checkout",
+      2,
+      { ...config, rollout: 5000 },
+      {},
+      user,
+    );
+    seen.add(full.variant);
+    expect(full.variant).toBe(
+      bucket("dev", "checkout:variant", user.userId) < 7500
+        ? "control"
+        : "candidate",
+    );
+    expect(half.variant).toBe(half.value ? full.variant : null);
+  }
+  expect(seen.size).toBe(2);
+  expect(
+    evaluate("dev", "checkout", 2, config, {}, ctx, true).variant,
+  ).toBeNull();
+  expect(
+    configSchema.safeParse({ ...base, variants: [variants[0], variants[0]] })
+      .success,
+  ).toBe(false);
+  expect(
+    configSchema.safeParse({
+      ...base,
+      variants: [{ name: "one", weight: 45 }, variants[1]],
+    }).success,
+  ).toBe(false);
+});

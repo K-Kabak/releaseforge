@@ -25,6 +25,10 @@ test("keeps historical segment membership across a restore and rejects stale ver
   };
   const segment = await write("segments", group);
   const config = {
+    variants: [
+      { name: "green", weight: 5000 },
+      { name: "blue", weight: 5000 },
+    ],
     enabled: true,
     defaultValue: false,
     rollout: 0,
@@ -56,6 +60,10 @@ test("keeps historical segment membership across a restore and rejects stale ver
   });
   expect(await evaluate()).toBe(true);
   const restored = await read();
+  expect(
+    restored.flags.find((f: { id: string }) => f.id === flag.id).config
+      .variants,
+  ).toEqual(config.variants);
   expect(restored.segments).toHaveLength(w.segments.length + 2);
   expect(restored.metrics).toHaveLength(0);
 });

@@ -70,6 +70,15 @@ export function Analytics({ data }: { data: Data }) {
     new Date(today - (29 - i) * 86400000).toISOString().slice(0, 10),
   );
   const sum = (list: Data["metrics"]) => list.reduce((n, m) => n + m.count, 0);
+  const variants = new Map<string, number>();
+  for (const row of metrics) {
+    if (!row.result.startsWith("variant:")) continue;
+    const key =
+      (data.flags.find((f) => f.id === row.flag_id)?.key || row.flag_id) +
+      " / " +
+      row.result.slice(8);
+    variants.set(key, (variants.get(key) || 0) + row.count);
+  }
   const counts = days.map((day) =>
     sum(metrics.filter((m) => m.day.startsWith(day))),
   );
@@ -101,10 +110,30 @@ export function Analytics({ data }: { data: Data }) {
                 : r === "error"
                   ? "Invalid context"
                   : "Served false"}
-            <b>{sum(metrics.filter((m) => r === "Total" || m.result === r))}</b>
+            <b>
+              {sum(
+                metrics.filter(
+                  (m) =>
+                    r === "Total" ||
+                    m.result === r ||
+                    (r === "true" && m.result.startsWith("variant:")),
+                ),
+              )}
+            </b>
           </div>
         ))}
       </div>
+      {variants.size > 0 && (
+        <div>
+          <h3>Variant distribution</h3>
+          {Array.from(variants, ([key, count]) => (
+            <div className="row line" key={key}>
+              <code>{key}</code>
+              <b>{count}</b>
+            </div>
+          ))}
+        </div>
+      )}
       {metrics.length ? (
         <>
           <div className="bars">

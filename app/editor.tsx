@@ -243,6 +243,112 @@ export function FlagEditor({
             />
             Return true outside the rollout
           </label>
+          <hr />
+          <div className="row">
+            <h3>Variants</h3>
+            <label className="inline">
+              <input
+                type="checkbox"
+                checked={!!config.variants}
+                onChange={(e) =>
+                  update({
+                    variants: e.target.checked
+                      ? [
+                          { name: "control", weight: 5000 },
+                          { name: "treatment", weight: 5000 },
+                        ]
+                      : undefined,
+                  })
+                }
+              />
+              Split true results
+            </label>
+          </div>
+          {config.variants && (
+            <div className="stack">
+              <p>
+                Only users served true receive a variant. Use lowercase names
+                and weights totaling 100%.
+              </p>
+              {config.variants.map((v, i) => {
+                const change = (part: Partial<typeof v>) =>
+                  update({
+                    variants: config.variants?.map((row, j) =>
+                      i === j ? { ...row, ...part } : row,
+                    ),
+                  });
+                return (
+                  <div className="actions" key={i}>
+                    <label>
+                      Variant name
+                      <input
+                        required
+                        value={v.name}
+                        pattern="[a-z][a-z0-9._\\-]{0,40}"
+                        onChange={(e) => change({ name: e.target.value })}
+                      />
+                    </label>
+                    <label>
+                      Weight %
+                      <input
+                        required
+                        type="number"
+                        step=".01"
+                        min=".01"
+                        max="100"
+                        value={v.weight / 100}
+                        onChange={(e) =>
+                          change({
+                            weight: Math.round(Number(e.target.value) * 100),
+                          })
+                        }
+                      />
+                    </label>
+                    {(config.variants?.length ?? 0) > 2 && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          update({
+                            variants: config.variants?.filter(
+                              (_, j) => i !== j,
+                            ),
+                          })
+                        }
+                      >
+                        Remove
+                      </button>
+                    )}
+                  </div>
+                );
+              })}
+              <div className="row">
+                <strong>
+                  Total ·{" "}
+                  {config.variants.reduce((total, x) => total + x.weight, 0) /
+                    100}
+                  %
+                </strong>
+                {config.variants.length < 10 && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      update({
+                        variants: [
+                          ...(config.variants || []),
+                          {
+                            name: "variant-" + (config.variants!.length + 1),
+                            weight: 1000,
+                          },
+                        ],
+                      })
+                    }
+                  >
+                    Add variant
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
           {edit && <button className="primary">Save configuration</button>}
         </fieldset>
       </form>
