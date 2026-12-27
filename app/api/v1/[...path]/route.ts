@@ -201,6 +201,30 @@ async function handle(
       console.error(
         JSON.stringify({
           event: "request_failed",
+          code:
+            e instanceof Error &&
+            "code" in e &&
+            typeof e.code === "string" &&
+            /^[A-Z0-9_]{3,48}$/.test(e.code)
+              ? e.code
+              : "UNCLASSIFIED",
+          category:
+            e instanceof Error
+              ? [
+                  "Tenant or user not found",
+                  "Connection terminated",
+                  "password authentication failed",
+                  "timeout",
+                  "certificate",
+                  "ENOTFOUND",
+                  "permission denied",
+                  "ECONNREFUSED",
+                  "does not exist",
+                  "unsupported startup parameter",
+                ].find((s) =>
+                  e.message.toLowerCase().includes(s.toLowerCase()),
+                ) || "other"
+              : "other",
           error: e instanceof Error ? e.name : "unknown",
         }),
       );
