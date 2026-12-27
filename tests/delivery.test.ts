@@ -1,4 +1,5 @@
 import { it, expect, afterAll } from "vitest";
+import { rotatePassword } from "../lib/auth";
 import { pool, transaction, token } from "../lib/db";
 import { authenticate, identity, changeMember, requireRole } from "../lib/auth";
 import { change, project, sdk } from "../lib/delivery";
@@ -62,6 +63,9 @@ it("exercises real keys, scoped configs, history, analytics, rollback and revoca
     await expect(redeem(db, code)).rejects.toMatchObject({ status: 401 });
     const input = { context: { userId: "alice" }, key: flag.key };
     const read = () => sdk(db, secret, input, false);
+    await expect(
+      sdk(db, secret, { key: flag.key, context: {} }, false),
+    ).resolves.toMatchObject({ invalidContext: true });
     expect((await read()).value).toBe(true);
     await expect(
       change(db, b.id, env, "kill", { killed: true }),
@@ -97,8 +101,37 @@ it("exercises real keys, scoped configs, history, analytics, rollback and revoca
       "DISABLED",
     );
     const last = await workspace(db, a.id);
-    expect(last.metrics.reduce((n, m) => n + m.count, 0)).toBe(4);
+    expect(
+      last.metrics
+        .filter((m) => m.result !== "error")
+        .reduce((n, m) => n + m.count, 0),
+    ).toBe(4);
+    expect(last.metrics.find((m) => m.result === "error")?.count).toBe(1);
     await change(db, a.id, env, "revoke", { id: last.keys[0].id });
     await expect(read()).rejects.toMatchObject({ status: 401 });
+  });
+});
+it("invalidates simultaneous sessions after a verified password change", async () => {
+  await fixture(async (db) => {
+    const email = token().toLowerCase() + "@test.example";
+    const old = token();
+    const first = await authenticate(db, true, { email, password: old });
+    const second = await authenticate(db, false, { email, password: old });
+    const user = await identity(db, first);
+    const next = token();
+    await expect(
+      rotatePassword(db, user.id, { current: token(), next }),
+    ).rejects.toMatchObject({ status: 403 });
+    await rotatePassword(db, user.id, { current: old, next });
+    for (const s of [first, second])
+      await expect(identity(db, s)).rejects.toMatchObject({ status: 401 });
+    expect(
+      (
+        await identity(
+          db,
+          await authenticate(db, false, { email, password: next }),
+        )
+      ).id,
+    ).toBe(user.id);
   });
 });

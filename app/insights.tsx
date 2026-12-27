@@ -92,13 +92,15 @@ export function Analytics({ data }: { data: Data }) {
         </select>
       </div>
       <div className="stats">
-        {["Total", "true", "false"].map((r) => (
+        {["Total", "true", "false", "error"].map((r) => (
           <div key={r}>
             {r === "Total"
               ? "Evaluations"
               : r === "true"
                 ? "Served true"
-                : "Served false"}
+                : r === "error"
+                  ? "Invalid context"
+                  : "Served false"}
             <b>{sum(metrics.filter((m) => r === "Total" || m.result === r))}</b>
           </div>
         ))}
