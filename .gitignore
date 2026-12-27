@@ -1,0 +1,13 @@
+node_modules/
+.next/
+.turbo/
+.env*
+!.env.example
+.vercel/
+coverage/
+dist/
+playwright-report/
+test-results/
+*.log
+*.tsbuildinfo
+.local/
