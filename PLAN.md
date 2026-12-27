@@ -1,4 +1,5 @@
 # ReleaseForge
+
 Track verified results here and in GitHub issues. Close only after evidence.
 
 0. Discovery: empty workspace, authenticated K-Kabak, public repository created. Verify repository metadata.
@@ -13,4 +14,4 @@ Track verified results here and in GitHub issues. Close only after evidence.
 9. Delivery: free hosting verification, smoke tests, screenshots and README.
 10. Audit: reconcile evidence, CI and release gates.
 
-Next: foundation. Docker engine initially offline. Vercel CLI authentication failed, check connected provider before deployment. No paid resources.
+Verified public ownership and #1. PostgreSQL 17 healthy, initial migration and local Next build passed. Next: verify CI. Vercel CLI authentication failed, check connected provider before deployment. No paid resources.
