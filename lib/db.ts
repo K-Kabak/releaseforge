@@ -5,7 +5,6 @@ export const pool = new pg.Pool({
   connectionString: process.env.DATABASE_URL,
   max: 4,
   connectionTimeoutMillis: 5000,
-  options: "-c search_path=forge,pg_catalog -c statement_timeout=6000",
 });
 pool.on("error", () => console.error("Database connection interrupted"));
 export type DB = pg.PoolClient;
@@ -13,6 +12,7 @@ export async function transaction<T>(work: (db: DB) => Promise<T>) {
   const db = await pool.connect();
   try {
     await db.query("BEGIN");
+    await db.query("SET LOCAL statement_timeout = 6000");
     await db.query("SET LOCAL search_path=forge,pg_catalog");
     const value = await work(db);
     await db.query("COMMIT");
