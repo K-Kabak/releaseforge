@@ -8,6 +8,9 @@
 - [x] Responsive navigation, theme changes and local browser screenshots.
 - [x] Hosted workspace creation and example store connected with the runtime database role.
 - [x] Documented limitations, reproduction steps and operational controls.
-- [ ] Verify checks and real browser decisions again on the final main revision, then tag and publish. Track the release evidence in issue #11.
+
+## Publication gate
+
+[Issue #11](https://github.com/K-Kabak/releaseforge/issues/11) is the record of final SHA, CI run URLs, production deployment revisions, browser results and release URL. Tag the exact tested main commit only when every deployment and CI gate passes. Close the issue after comparing the published tag with the deployed Git revision.
 
 A failing required check blocks the merge. The release issue records post-merge observations, branch SHA and public links.
