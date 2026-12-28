@@ -50,8 +50,12 @@ export const digest = (s: string) =>
   createHash("sha256").update(s).digest("hex");
 export const uuid = z.string().uuid();
 export const name = z.string().trim().min(1).max(80);
-export async function limit(key: string, max: number) {
-  const { rows } = await pool.query(
+export async function limit(
+  key: string,
+  max: number,
+  db: Pick<DB, "query"> = pool,
+) {
+  const { rows } = await db.query(
     `INSERT INTO forge.limits AS l VALUES ($1,1,now()+interval '1 minute') ON CONFLICT(id) DO UPDATE SET hits=CASE WHEN l.expires_at<=now() THEN 1 ELSE l.hits+1 END, expires_at=CASE WHEN l.expires_at<=now() THEN now()+interval '1 minute' ELSE l.expires_at END RETURNING hits`,
     [digest(key)],
   );

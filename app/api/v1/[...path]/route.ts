@@ -71,7 +71,6 @@ async function handle(
       evaluation ? "sdk:" + ip : "console:" + ip,
       evaluation ? 1200 : 300,
     );
-    if (evaluation) await limit("key:" + credential, 600);
     if (["register", "login", "demo"].includes(route))
       await limit("identity:" + ip, 15);
     let data: Record<string, unknown> = {};

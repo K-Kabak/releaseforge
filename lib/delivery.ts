@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { type DB, fail, one, digest, token, name, uuid } from "./db";
+import { type DB, limit, fail, one, digest, token, name, uuid } from "./db";
 import { access, requireRole, type Role } from "./auth";
 import {
   contextSchema,
@@ -332,6 +332,8 @@ WHERE k.digest=$1 AND k.revoked_at IS NULL AND EXISTS (SELECT 1 FROM members m J
     )
   ).rows[0];
   if (!key) fail(401, "Invalid key");
+  // Charge the verified credential on its existing transaction, after tenant and revocation checks.
+  await limit("key:" + secret, 600, db);
   const parsed = contextSchema.safeParse(
     z.object({ context: z.unknown() }).parse(data).context,
   );
