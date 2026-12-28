@@ -1,6 +1,6 @@
 import { it, expect, afterAll } from "vitest";
 import { rotatePassword } from "../lib/auth";
-import { pool, transaction, token } from "../lib/db";
+import { pool, transaction, token, digest } from "../lib/db";
 import { authenticate, identity, changeMember, requireRole } from "../lib/auth";
 import { change, project, sdk } from "../lib/delivery";
 import { workspace } from "../lib/workspace";
@@ -133,5 +133,34 @@ it("invalidates simultaneous sessions after a verified password change", async (
         )
       ).id,
     ).toBe(user.id);
+  });
+});
+it("charges only authenticated evaluation keys and stops at the per-key budget", async () => {
+  await fixture(async (db) => {
+    const account = await identity(db, await demo(db));
+    const { envId, flags } = await workspace(db, account.id);
+    const { secret } = await redeem(db, await handoff(db, account.id, envId));
+    const input = { key: flags[0].key, context: { userId: "visitor" } };
+    const counter = async (key: string) =>
+      (
+        await db.query("SELECT hits FROM limits WHERE id=$1", [
+          digest("key:" + key),
+        ])
+      ).rows[0]?.hits;
+    const invalid = "rf_" + token();
+    await expect(sdk(db, invalid, input, false)).rejects.toMatchObject({
+      status: 401,
+    });
+    expect(await counter(invalid)).toBeUndefined();
+    await sdk(db, secret, input, false);
+    expect(await counter(secret)).toBe(1);
+    await db.query("UPDATE limits SET hits=599 WHERE id=$1", [
+      digest("key:" + secret),
+    ]);
+    await sdk(db, secret, input, false);
+    expect(await counter(secret)).toBe(600);
+    await expect(sdk(db, secret, input, false)).rejects.toMatchObject({
+      status: 429,
+    });
   });
 });
